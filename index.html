@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Memoryiit — Give Something That Lasts Forever</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --rose:#e8526a;--rose-light:#f7c5ce;--rose-dark:#b53349;
+  --cream:#fdf6f0;--brown:#5d4037;--brown-light:#8d6e63;
+  --white:#ffffff;--shadow:rgba(93,64,55,0.1);
+}
+
+body{font-family:'DM Sans',sans-serif;background-color:var(--cream);color:var(--brown);line-height:1.6;overflow-x:hidden}
+
+/* --- COVER PAGE --- */
+#cover-page {
+  position: fixed; inset: 0; z-index: 2000;
+  background: var(--cream); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  transition: transform 1s cubic-bezier(0.87, 0, 0.13, 1), opacity 0.6s;
+}
+.cover-envelope { font-size: 6rem; margin-bottom: 1.5rem; cursor: pointer; animation: pulse 2s infinite; }
+.cover-btn { 
+  background: var(--rose); color: white; border: none; padding: 1.2rem 3rem; 
+  border-radius: 100px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 30px rgba(232, 82, 106, 0.3);
+}
+#cover-page.opened { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+/* --- UI COMPONENTS --- */
+.container{max-width:1000px;margin:0 auto;padding:0 20px}
+header{padding:40px 0;display:flex;justify-content:space-between;align-items:center}
+.logo{font-family:'Playfair Display',serif;font-weight:900;font-size:1.8rem;color:var(--rose);text-decoration:none;display:flex;align-items:center;gap:10px}
+.hero{text-align:center;padding:60px 0 100px}
+h1{font-family:'Playfair Display',serif;font-size:clamp(2.5rem,8vw,4.5rem);line-height:1.1;margin-bottom:24px;font-weight:900}
+.btn-primary{background:var(--rose);color:white;padding:18px 36px;border-radius:50px;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:10px;box-shadow:0 10px 25px rgba(232,82,106,0.3);border:none;cursor:pointer;transition:0.3s}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 15px 30px rgba(232,82,106,0.4)}
+
+#memory-form{background:var(--white);padding:40px;border-radius:30px;box-shadow:0 20px 50px var(--shadow);margin-bottom:100px}
+.form-group{margin-bottom:25px; text-align: left;}
+label{display:block;font-weight:700;margin-bottom:8px;font-size:0.9rem;text-transform:uppercase}
+input,textarea{width:100%;padding:15px;border:2px solid #eee;border-radius:12px;font-family:inherit;font-size:1rem}
+
+.photo-grid-input{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:15px;margin-top:10px}
+.photo-upload-box{aspect-ratio:1;border:2px dashed #ddd;border-radius:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden}
+.photo-upload-box img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+
+/* --- CARD VIEW --- */
+.mv-wrap{min-height:100vh;padding:40px 20px; display:flex; align-items:center}
+.card{background:var(--white);max-width:600px;margin:0 auto;border-radius:30px;overflow:hidden;box-shadow:0 30px 60px var(--shadow)}
+.card-photos{width:100%;aspect-ratio:1;background:#000;position:relative}
+.card-photos img{width:100%;height:100%;object-fit:contain;position:absolute;opacity:0;transition:opacity:0.8s}
+.card-photos img.active{opacity:1}
+.card-body{padding:40px;text-align:center}
+.card-body h2{font-family:'Playfair Display',serif;font-size:2rem;margin-bottom:20px}
+.card-msg{white-space:pre-wrap;margin-bottom:30px;font-style:italic}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:3000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-content{background:var(--white);padding:40px;border-radius:30px;max-width:500px;width:100%;text-align:center}
+#qrcode{margin:20px auto;display:flex;justify-content:center}
+#emoji-rain{position:fixed;inset:0;pointer-events:none;z-index:1000}
+</style>
+</head>
+<body>
+
+<div id="landing-page">
+  <div class="container">
+    <header><a href="#" class="logo"><span>💝</span> Memoryiit</a></header>
+    <div class="hero">
+      <h1>Give a memory that lasts forever.</h1>
+      <p>Create a digital gift card with your favorite photos.</p>
+      <a href="#create" class="btn-primary" onclick="document.getElementById('memory-form').scrollIntoView({behavior:'smooth'})">✦ Create yours now</a>
+    </div>
+    <div id="memory-form">
+      <div class="form-group">
+        <label>Receiver's Name</label>
+        <input type="text" id="to-name" placeholder="Who is this for?"/>
+      </div>
+      <div class="form-group">
+        <label>Your Special Message</label>
+        <textarea id="message" rows="4" placeholder="Write something from the heart..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Photos (Up to 7)</label>
+        <div class="photo-grid-input" id="photo-inputs"></div>
+      </div>
+      <button id="gen-btn" class="btn-primary" style="width:100%;justify-content:center" onclick="generateLink()">Create & Get Link</button>
+    </div>
+  </div>
+</div>
+
+<div id="memory-view" style="display:none;">
+  <div id="cover-page">
+    <div class="cover-envelope" onclick="openGift()">💌</div>
+    <h2 style="font-family:'Playfair Display',serif;margin-bottom:2rem">A special memory is waiting for you...</h2>
+    <button class="cover-btn" onclick="openGift()">Tap to Open</button>
+  </div>
+  <div id="emoji-rain"></div>
+  <div class="mv-wrap">
+    <div class="container">
+      <div class="card">
+        <div class="card-photos" id="mv-photos"></div>
+        <div class="card-body">
+          <h2 id="mv-to"></h2>
+          <div class="card-msg" id="mv-msg"></div>
+          <button class="btn-primary" onclick="location.reload()">Create your own</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal">
+  <div class="modal-content">
+    <h2>Memory Created! 🎈</h2>
+    <div id="qrcode"></div>
+    <input type="text" id="share-url" readonly style="margin-bottom:10px;text-align:center;background:#f9f9f9;width:100%;border:1px solid #ddd;padding:10px;border-radius:8px"/>
+    <button class="btn-primary" style="width:100%;justify-content:center" onclick="copyLink()">Copy Link</button>
+    <button onclick="document.getElementById('modal').style.display='none'" style="margin-top:15px;cursor:pointer;border:none;background:none;text-decoration:underline">Close</button>
+  </div>
+</div>
+
+<script>
+let photoData = [null,null,null,null,null,null,null];
+const photoInputs = document.getElementById('photo-inputs');
+
+// Create 7 upload boxes
+for(let i=0; i<7; i++){
+  const box = document.createElement('div');
+  box.className = 'photo-upload-box';
+  box.innerHTML = `<span>+</span><input type="file" accept="image/*" style="display:none" onchange="handleFile(this, ${i})"/>`;
+  box.onclick = () => box.querySelector('input').click();
+  photoInputs.appendChild(box);
+}
+
+function handleFile(input, index){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const max = 400; let w = img.width, h = img.height;
+      if(w > h) { if(w > max){ h *= max/w; w = max; } }
+      else { if(h > max){ w *= max/h; h = max; } }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const compressed = canvas.toDataURL('image/jpeg', 0.6);
+      photoData[index] = compressed;
+      input.parentElement.innerHTML = `<img src="${compressed}"/>`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function generateLink(){
+  const btn = document.getElementById('gen-btn');
+  const validPhotos = photoData.filter(p => p !== null);
+  
+  const payload = {
+    t: document.getElementById('to-name').value || "Someone Special",
+    m: document.getElementById('message').value || "A special memory for you.",
+    p: validPhotos
+  };
+
+  const stringified = JSON.stringify(payload);
+  const compressed = LZString.compressToEncodedURIComponent(stringified);
+  
+  // Create URL using current location (works on local or web)
+  const baseUrl = window.location.href.split('#')[0];
+  const finalUrl = baseUrl + '#memory=' + compressed;
+  
+  document.getElementById('share-url').value = finalUrl;
+  document.getElementById('qrcode').innerHTML = "";
+  
+  try {
+    new QRCode(document.getElementById("qrcode"), { 
+        text: finalUrl, 
+        width: 200, 
+        height: 200,
+        correctLevel : QRCode.CorrectLevel.L // Use lower error correction for longer links
+    });
+    document.getElementById('modal').style.display = 'flex';
+  } catch(e) {
+    alert("This memory is too large for a QR code. You can still copy and share the text link below!");
+    document.getElementById('modal').style.display = 'flex';
+  }
+}
+
+function openGift() {
+  document.getElementById('cover-page').classList.add('opened');
+  createEmojiRain('💖');
+}
+
+function createEmojiRain(emoji) {
+  const container = document.getElementById('emoji-rain');
+  for(let i=0; i<30; i++){
+    const el = document.createElement('div');
+    el.innerHTML = emoji; el.style.position = 'absolute';
+    el.style.left = Math.random() * 100 + 'vw'; el.style.top = '-20px';
+    el.style.fontSize = '24px'; el.style.transition = `transform ${Math.random()*2+2}s linear, opacity 2s`;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.transform = `translateY(110vh) rotate(${Math.random()*360}deg)`;
+      el.style.opacity = '0';
+    }, 100);
+    setTimeout(() => el.remove(), 4000);
+  }
+}
+
+function renderMemory(data){
+  document.getElementById('mv-to').innerText = "To: " + data.t;
+  document.getElementById('mv-msg').innerText = data.m;
+  const photoCont = document.getElementById('mv-photos');
+  photoCont.innerHTML = "";
+  
+  if(!data.p || data.p.length === 0) {
+      photoCont.style.display = 'none';
+  } else {
+      data.p.forEach((src, i) => {
+        const img = document.createElement('img');
+        img.src = src; if(i === 0) img.className = 'active';
+        photoCont.appendChild(img);
+      });
+      if(data.p.length > 1){
+        let cur = 0;
+        setInterval(() => {
+          const imgs = photoCont.querySelectorAll('img');
+          imgs[cur].classList.remove('active');
+          cur = (cur + 1) % imgs.length;
+          imgs[cur].classList.add('active');
+        }, 3000);
+      }
+  }
+}
+
+function route(){
+  const hash = window.location.hash;
+  if(hash.startsWith('#memory=')){
+    try {
+      const rawData = hash.slice(8);
+      const decompressed = LZString.decompressFromEncodedURIComponent(rawData);
+      const data = JSON.parse(decompressed);
+      if(data) {
+        document.getElementById('landing-page').style.display = 'none';
+        document.getElementById('memory-view').style.display = 'block';
+        renderMemory(data);
+      }
+    } catch(e) { console.error("Link error:", e); }
+  }
+}
+
+function copyLink(){
+  const input = document.getElementById('share-url');
+  input.select(); 
+  input.setSelectionRange(0, 99999); 
+  navigator.clipboard.writeText(input.value);
+  alert("Link copied!");
+}
+
+window.addEventListener('hashchange', route);
+window.onload = route;
+</script>
+</body>
+</html>
